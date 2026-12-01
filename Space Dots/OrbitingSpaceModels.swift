@@ -10,6 +10,70 @@ final class OrbitingSpaceModels: Entity {
         let radius: Float
     }
 
+    /// Presentation and orbit settings for one Home model.
+    private struct MenuModel {
+        let assetName: String
+        let colliderName: String
+        let targetSize: Float
+        let mass: Float
+        let travelSpeed: Float
+        let orbitCenterOffset: SIMD3<Float>
+        let orbitPhase: Float
+        let orbitAngularVelocity: Float
+        let orbitTiltSpeed: Float
+        let orbitVerticalAngularVelocity: ClosedRange<Float>
+        let spinAxis: SIMD3<Float>
+        let spinSpeed: Float
+    }
+
+    // Grace is 20% smaller and the Hail Mary 10% smaller than the previous
+    // presentation sizes (0.102 m and 0.294 m). The Blip-A is a little
+    // larger than the Hail Mary and orbits below and in front of the others.
+    private static let menuModels: [MenuModel] = [
+        MenuModel(
+            assetName: "Rockey's Grace-model",
+            colliderName: "RockyModelCollision",
+            targetSize: (0.34 / 3.0) * 0.72,
+            mass: 2.4,
+            travelSpeed: 0.0275,
+            orbitCenterOffset: SIMD3<Float>(-0.25, 0.13, 0.05),
+            orbitPhase: 0.4,
+            orbitAngularVelocity: 0.025,
+            orbitTiltSpeed: 0.16,
+            orbitVerticalAngularVelocity: 0.018...0.031,
+            spinAxis: SIMD3<Float>(0.28, 1.0, 0.16),
+            spinSpeed: 0.08
+        ),
+        MenuModel(
+            assetName: "Rockey's Grace-ship",
+            colliderName: "RockyShipCollision",
+            targetSize: 0.42 * 0.63,
+            mass: 5.2,
+            travelSpeed: 0.0225,
+            orbitCenterOffset: SIMD3<Float>(0.27, -0.12, -0.05),
+            orbitPhase: 3.1,
+            orbitAngularVelocity: -0.019,
+            orbitTiltSpeed: -0.12,
+            orbitVerticalAngularVelocity: -0.029 ... -0.014,
+            spinAxis: SIMD3<Float>(-0.18, 0.85, 0.32),
+            spinSpeed: -0.07
+        ),
+        MenuModel(
+            assetName: "Blip-A-ship",
+            colliderName: "BlipAShipCollision",
+            targetSize: 0.30,
+            mass: 6.0,
+            travelSpeed: 0.02,
+            orbitCenterOffset: SIMD3<Float>(0.02, -0.16, 0.09),
+            orbitPhase: 1.75,
+            orbitAngularVelocity: 0.017,
+            orbitTiltSpeed: 0.09,
+            orbitVerticalAngularVelocity: 0.012...0.022,
+            spinAxis: SIMD3<Float>(0.1, 1.0, -0.22),
+            spinSpeed: 0.05
+        )
+    ]
+
     private struct Orbiter {
         let entity: Entity
         let collisionRadius: Float
@@ -143,22 +207,14 @@ final class OrbitingSpaceModels: Entity {
     func loadModels() async {
         guard orbiters.isEmpty else { return }
 
-        let modelNames = [
-            "Rockey's Grace-model",
-            "Rockey's Grace-ship"
-        ]
-
-        for (index, modelName) in modelNames.enumerated() {
+        for (index, spec) in Self.menuModels.enumerated() {
+            let modelName = spec.assetName
             guard let model = await loadModel(named: modelName) else { continue }
 
             let wrapper = Entity()
             wrapper.name = "Orbiting Space Model \(modelName)"
 
-            let previousTargetSize: Float = index == 0 ? (0.34 / 3.0) : 0.42
-            // Grace is 20% smaller and the ship is 10% smaller than the
-            // previous presentation sizes (0.102 m and 0.294 m).
-            let requestedScale: Float = index == 0 ? 0.72 : 0.63
-            normalize(model, targetSize: previousTargetSize * requestedScale)
+            normalize(model, targetSize: spec.targetSize)
             model.position = -model.visualBounds(relativeTo: model).center
             disableInteractionComponents(in: model)
             wrapper.addChild(model)
@@ -173,7 +229,7 @@ final class OrbitingSpaceModels: Entity {
                 colliderSize.y,
                 colliderSize.z
             ) * 0.5
-            let mass: Float = index == 0 ? 2.4 : 5.2
+            let mass = spec.mass
             let localInertia = boxInertia(size: colliderSize, mass: mass)
                 * SpaceModelPhysics.rotationalInertiaMultiplier
             let colliderShapes: [ShapeResource]
@@ -181,7 +237,7 @@ final class OrbitingSpaceModels: Entity {
             let collisionHullVertices: [[SIMD3<Float>]]
             do {
                 let collider = try await RockyMeshCollider.load(
-                    named: index == 0 ? "RockyModelCollision" : "RockyShipCollision",
+                    named: spec.colliderName,
                     bounds: visualBounds
                 )
                 colliderShapes = collider.shapes
@@ -271,30 +327,22 @@ final class OrbitingSpaceModels: Entity {
                 infraredOverlay: infraredOverlay,
                 isMenuOnly: true,
                 allowsAutomaticRotation: true,
-                travelSpeed: index == 0 ? 0.0275 : 0.0225,
-                orbitCenter: hoverCenter + SIMD3<Float>(
-                    index == 0 ? -0.25 : 0.27,
-                    index == 0 ? 0.13 : -0.12,
-                    index == 0 ? 0.05 : -0.05
-                ),
+                travelSpeed: spec.travelSpeed,
+                orbitCenter: hoverCenter + spec.orbitCenterOffset,
                 orbitRadius: 0.58,
-                orbitPhase: index == 0 ? 0.4 : 3.1,
-                orbitAngularVelocity: index == 0 ? 0.025 : -0.019,
+                orbitPhase: spec.orbitPhase,
+                orbitAngularVelocity: spec.orbitAngularVelocity,
                 orbitTiltPhase: Float.random(in: 0...(2.0 * .pi)),
-                orbitTiltSpeed: index == 0 ? 0.16 : -0.12,
+                orbitTiltSpeed: spec.orbitTiltSpeed,
                 orbitVerticalPhase: Float.random(in: 0...(2.0 * .pi)),
-                orbitVerticalAngularVelocity: index == 0
-                    ? Float.random(in: 0.018...0.031)
-                    : Float.random(in: -0.029 ... -0.014),
+                orbitVerticalAngularVelocity: Float.random(
+                    in: spec.orbitVerticalAngularVelocity
+                ),
                 orbitVerticalAmplitudeScale: Float.random(in: 0.52...0.88),
                 entryDelayRemaining: .greatestFiniteMagnitude,
-                spinAxis: simd_normalize(SIMD3<Float>(
-                    index == 0 ? 0.28 : -0.18,
-                    index == 0 ? 1.0 : 0.85,
-                    index == 0 ? 0.16 : 0.32
-                )),
+                spinAxis: simd_normalize(spec.spinAxis),
                 spinAngle: 0.0,
-                spinSpeed: index == 0 ? 0.08 : -0.07,
+                spinSpeed: spec.spinSpeed,
                 lastSafePosition: wrapper.position
             ))
             orbiters[orbiters.count - 1].collisionHullVertices = collisionHullVertices

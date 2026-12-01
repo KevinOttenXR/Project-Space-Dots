@@ -137,6 +137,7 @@ Space Dots combines third-party 3D models adapted for Apple Vision Pro with cust
 | Asset | Source / Credit |
 | --- | --- |
 | Rocky's 3D models | [Project Hail Mary – Amazon](https://www.amazon.com/salp/projecthailmary?hhf) |
+| Blip-A ship (Rocky's ship) | ["Project Hail Mary Blip-A Ship in Xenonite" by Capisweb](https://makerworld.com/en/models/2854180-project-hail-mary-blip-a-ship-in-xenonite) on MakerWorld, licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Converted to USDZ (decimated to 160k triangles, xenonite material from the Rocky ship model); the converted model is shared under the same license. |
 | Petrova Indicator | Original 3D model by Kevin Otten |
 | Astrophage particle system | Custom RealityKit implementation by Kevin Otten |
 
